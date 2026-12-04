@@ -3,72 +3,233 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitor ESP32 - Motor</title>
+    <title>SCADA // Monitor Industrial ESP32</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <main class="contenedor">
-        <header class="cabecera">
-            <div class="titulo-grupo">
-                <h1>ESP32 // Telemetría de Motor</h1>
-                <p class="subtitulo">Unidad: M-01 &bull; IP: 192.168.1.104</p>
+    <div class="layout-principal">
+        <!-- Barra Superior de Telemetría -->
+        <header class="topbar">
+            <div class="marca">
+                <div class="logo-indicador"></div>
+                <div>
+                    <h1>TELEMETRÍA INDUSTRIAL <span class="tag-version">ESP32-S3</span></h1>
+                    <p class="meta-info">ACTIVO: MOTOR TRIFÁSICO M-01 &bull; NODO: 192.168.1.104</p>
+                </div>
             </div>
-            <span class="estado-badge">● EN LÍNEA</span>
+
+            <div class="controles-estado">
+                <div class="dato-cabecera">
+                    <span class="label-mini">TIEMPO ACTIVO</span>
+                    <span class="valor-mini">14d 06h 22m</span>
+                </div>
+                <div class="dato-cabecera">
+                    <span class="label-mini">ÚLTIMA LECTURA</span>
+                    <time class="valor-mini" datetime="2026-12-04T11:58:00">04/12/2026 11:58:00</time>
+                </div>
+                <div class="badge-conexion">
+                    <span class="pulso"></span> CONECTADO
+                </div>
+            </div>
         </header>
 
-        <section class="grid-sensores">
-            <!-- Tarjeta Temperatura -->
-            <article class="tarjeta">
-                <div class="tarjeta-header">
-                    <span class="etiqueta">TEMPERATURA</span>
-                    <span class="estado-sensor normal">Óptimo</span>
+        <!-- Contenido Principal -->
+        <main class="dashboard">
+            
+            <!-- Resumen de Diagnóstico Rápido -->
+            <section class="panel-resumen">
+                <div class="resumen-item">
+                    <span class="resumen-titulo">ESTADO GENERAL</span>
+                    <span class="resumen-valor estado-ok">OPERATIVO CON ADVERTENCIA</span>
                 </div>
-                <div class="valor-principal">
-                    64.5<span class="unidad">°C</span>
+                <div class="resumen-item">
+                    <span class="resumen-titulo">MUESTREO</span>
+                    <span class="resumen-valor">1 Hz (Simulado)</span>
                 </div>
-                <div class="barra-fondo">
-                    <div class="barra-progreso temp" style="width: 64.5%;"></div>
+                <div class="resumen-item">
+                    <span class="resumen-titulo">VENTANA HISTÓRICA</span>
+                    <span class="resumen-valor">Últimos 10 minutos</span>
                 </div>
-                <p class="rango">Rango operativo: 20°C – 85°C</p>
-            </article>
+            </section>
 
-            <!-- Tarjeta Humedad -->
-            <article class="tarjeta">
-                <div class="tarjeta-header">
-                    <span class="etiqueta">HUMEDAD RELATIVA</span>
-                    <span class="estado-sensor normal">Estable</span>
-                </div>
-                <div class="valor-principal">
-                    48.0<span class="unidad">%</span>
-                </div>
-                <div class="barra-fondo">
-                    <div class="barra-progreso hum" style="width: 48%;"></div>
-                </div>
-                <p class="rango">Rango operativo: 30% – 70%</p>
-            </article>
+            <!-- Grid de Sensores con Gráficas Históricas SVG -->
+            <section class="grid-sensores">
 
-            <!-- Tarjeta Vibración -->
-            <article class="tarjeta">
-                <div class="tarjeta-header">
-                    <span class="etiqueta">VIBRACIÓN (RMS)</span>
-                    <span class="estado-sensor alerta">Precaución</span>
-                </div>
-                <div class="valor-principal">
-                    3.82<span class="unidad">mm/s</span>
-                </div>
-                <div class="barra-fondo">
-                    <div class="barra-progreso vib" style="width: 76%;"></div>
-                </div>
-                <p class="rango">Límite crítico: 5.00 mm/s</p>
-            </article>
-        </section>
+                <!-- MÓDULO 1: TEMPERATURA -->
+                <article class="tarjeta-sensor">
+                    <div class="tarjeta-top">
+                        <div>
+                            <h2 class="sensor-nombre">TEMPERATURA DEL NÚCLEO</h2>
+                            <span class="sensor-id">SENSOR: PT100 / MAX31865</span>
+                        </div>
+                        <span class="pill-estado ok">NORMAL</span>
+                    </div>
 
-        <footer class="pie">
-            <span>Última lectura: <time datetime="2026-12-04T11:52:00">04/12/2026 &bull; 11:52:00</time></span>
-            <span>Firmware v1.0.2</span>
+                    <div class="lectura-actual">
+                        <span class="numero">64.5</span>
+                        <span class="unidad">°C</span>
+                        <span class="tendencia sube">▲ +1.2°C</span>
+                    </div>
+
+                    <!-- Gráfica SVG de Historial -->
+                    <div class="contenedor-grafica">
+                        <div class="grafica-header">
+                            <span>HISTORIAL (10 MIN)</span>
+                            <span>MAX: 66.0°C | MIN: 58.2°C</span>
+                        </div>
+                        <svg class="grafica-svg" viewBox="0 0 300 90" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="grad-temp" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.0"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Líneas guía horizontales -->
+                            <line x1="0" y1="22" x2="300" y2="22" class="grid-line"/>
+                            <line x1="0" y1="45" x2="300" y2="45" class="grid-line"/>
+                            <line x1="0" y1="68" x2="300" y2="68" class="grid-line"/>
+                            <!-- Área sombreada -->
+                            <polygon points="0,90 0,65 33,60 66,62 100,52 133,48 166,50 200,40 233,35 266,38 300,30 300,90" fill="url(#grad-temp)"/>
+                            <!-- Línea de datos -->
+                            <polyline points="0,65 33,60 66,62 100,52 133,48 166,50 200,40 233,35 266,38 300,30" class="linea-datos cyan"/>
+                            <!-- Punto actual -->
+                            <circle cx="300" cy="30" r="3.5" class="punto-actual cyan"/>
+                        </svg>
+                        <div class="eje-x">
+                            <span>-10m</span>
+                            <span>-7m</span>
+                            <span>-5m</span>
+                            <span>-2m</span>
+                            <span>Ahora</span>
+                        </div>
+                    </div>
+
+                    <div class="tarjeta-footer">
+                        <span>Umbral Crítico: 85.0 °C</span>
+                        <div class="mini-barra">
+                            <div class="mini-progreso cyan" style="width: 64.5%;"></div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- MÓDULO 2: HUMEDAD -->
+                <article class="tarjeta-sensor">
+                    <div class="tarjeta-top">
+                        <div>
+                            <h2 class="sensor-nombre">HUMEDAD AMBIENTAL</h2>
+                            <span class="sensor-id">SENSOR: BME280 (I2C)</span>
+                        </div>
+                        <span class="pill-estado ok">ESTABLE</span>
+                    </div>
+
+                    <div class="lectura-actual">
+                        <span class="numero">48.0</span>
+                        <span class="unidad">%RH</span>
+                        <span class="tendencia neutra">■ 0.0%</span>
+                    </div>
+
+                    <!-- Gráfica SVG de Historial -->
+                    <div class="contenedor-grafica">
+                        <div class="grafica-header">
+                            <span>HISTORIAL (10 MIN)</span>
+                            <span>MAX: 50.1% | MIN: 47.5%</span>
+                        </div>
+                        <svg class="grafica-svg" viewBox="0 0 300 90" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="grad-hum" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                                </linearGradient>
+                            </defs>
+                            <line x1="0" y1="22" x2="300" y2="22" class="grid-line"/>
+                            <line x1="0" y1="45" x2="300" y2="45" class="grid-line"/>
+                            <line x1="0" y1="68" x2="300" y2="68" class="grid-line"/>
+                            <polygon points="0,90 0,48 33,46 66,50 100,49 133,45 166,47 200,51 233,48 266,49 300,48 300,90" fill="url(#grad-hum)"/>
+                            <polyline points="0,48 33,46 66,50 100,49 133,45 166,47 200,51 233,48 266,49 300,48" class="linea-datos emerald"/>
+                            <circle cx="300" cy="48" r="3.5" class="punto-actual emerald"/>
+                        </svg>
+                        <div class="eje-x">
+                            <span>-10m</span>
+                            <span>-7m</span>
+                            <span>-5m</span>
+                            <span>-2m</span>
+                            <span>Ahora</span>
+                        </div>
+                    </div>
+
+                    <div class="tarjeta-footer">
+                        <span>Rango Ideal: 30% – 70%</span>
+                        <div class="mini-barra">
+                            <div class="mini-progreso emerald" style="width: 48%;"></div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- MÓDULO 3: VIBRACIÓN -->
+                <article class="tarjeta-sensor alerta-borde">
+                    <div class="tarjeta-top">
+                        <div>
+                            <h2 class="sensor-nombre">VIBRACIÓN MECÁNICA (RMS)</h2>
+                            <span class="sensor-id">SENSOR: MPU6050 (ACEL)</span>
+                        </div>
+                        <span class="pill-estado warn">PRECAUCIÓN</span>
+                    </div>
+
+                    <div class="lectura-actual">
+                        <span class="numero">3.82</span>
+                        <span class="unidad">mm/s</span>
+                        <span class="tendencia alerta">▲ +0.65</span>
+                    </div>
+
+                    <!-- Gráfica SVG de Historial -->
+                    <div class="contenedor-grafica">
+                        <div class="grafica-header">
+                            <span>HISTORIAL (10 MIN)</span>
+                            <span>MAX: 4.10 | MIN: 2.15</span>
+                        </div>
+                        <svg class="grafica-svg" viewBox="0 0 300 90" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="grad-vib" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.38"/>
+                                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0"/>
+                                </linearGradient>
+                            </defs>
+                            <line x1="0" y1="22" x2="300" y2="22" class="grid-line"/>
+                            <line x1="0" y1="45" x2="300" y2="45" class="grid-line"/>
+                            <line x1="0" y1="68" x2="300" y2="68" class="grid-line"/>
+                            <!-- Línea de umbral de advertencia -->
+                            <line x1="0" y1="25" x2="300" y2="25" class="umbral-line"/>
+                            <polygon points="0,90 0,72 33,68 66,70 100,58 133,62 166,42 200,48 233,24 266,32 300,28 300,90" fill="url(#grad-vib)"/>
+                            <polyline points="0,72 33,68 66,70 100,58 133,62 166,42 200,48 233,24 266,32 300,28" class="linea-datos amber"/>
+                            <circle cx="300" cy="28" r="3.5" class="punto-actual amber"/>
+                        </svg>
+                        <div class="eje-x">
+                            <span>-10m</span>
+                            <span>-7m</span>
+                            <span>-5m</span>
+                            <span>-2m</span>
+                            <span>Ahora</span>
+                        </div>
+                    </div>
+
+                    <div class="tarjeta-footer">
+                        <span>Límite ISO-10816: 5.00 mm/s</span>
+                        <div class="mini-barra">
+                            <div class="mini-progreso amber" style="width: 76.4%;"></div>
+                        </div>
+                    </div>
+                </article>
+
+            </section>
+        </main>
+
+        <!-- Pie de página técnico -->
+        <footer class="footer-scada">
+            <span>ARQUITECTURA EMBEDDED WEB SERVER &bull; SIN DEPENDENCIAS JS</span>
+            <span>FIRMWARE v2.1.0-STABLE</span>
         </footer>
-    </main>
+    </div>
 
 </body>
-</html>
+</html> 
