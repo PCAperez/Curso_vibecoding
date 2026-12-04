@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación 3D Interactiva // Motor M-01</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="layout-principal">
+        <!-- Barra Superior -->
+        <header class="topbar">
+            <div class="marca">
+                <div class="logo-indicador"></div>
+                <div>
+                    <h1>SIMULACIÓN 3D // MOTOR M-01 <span class="tag-version">GEMELO DIGITAL</span></h1>
+                    <p class="meta-info">ARRASTRA SOBRE EL MOTOR PARA ROTAR &bull; MUEVE LOS SLIDERS EN VIVO</p>
+                </div>
+            </div>
+
+            <div class="controles-estado">
+                <a href="index.html" class="enlace-3d">← VOLVER A TELEMETRÍA</a>
+                <div class="badge-conexion" id="badge-estado-global">
+                    <span class="pulso" id="pulso-global"></span> <span id="texto-estado-global">OPERATIVO</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Escena 3D y Panel de Control -->
+        <main class="escena-3d-grid">
+            
+            <!-- Visor 3D del Motor -->
+            <section class="visor-3d" id="visor-contenedor">
+                <div class="visor-header">
+                    <span>MOTOR INDUCCIÓN TRIFÁSICO IEC • CARCASA ALETEADA + EJE</span>
+                    <span class="tag-version" id="rpm-display">1,480 RPM</span>
+                </div>
+
+                <div class="escenario-perspectiva" id="escenario-3d">
+                    <canvas id="motor-canvas" width="760" height="440"></canvas>
+                </div>
+
+                <div class="visor-pie">
+                    <span id="mensaje-diagnostico">ESTADO TÉRMICO: DENTRO DE RANGO OPERATIVO</span>
+                    <span>ARRASTRA CON RATÓN O DEDO</span>
+                </div>
+            </section>
+
+            <!-- Panel Lateral de Sliders Interactivos -->
+            <aside class="panel-inspeccion">
+                <div class="tarjeta-sensor">
+                    <div class="tarjeta-top">
+                        <div>
+                            <h2 class="sensor-nombre">SIMULADOR DE VARIABLES</h2>
+                            <span class="sensor-id">MODIFICA ESTADO FÍSICO DEL MOTOR</span>
+                        </div>
+                        <button type="button" id="btn-reset" class="btn-reset">Reiniciar</button>
+                    </div>
+
+                    <!-- Control 1: Temperatura -->
+                    <div class="control-slider">
+                        <div class="slider-header">
+                            <label for="slider-temp">TEMPERATURA NÚCLEO</label>
+                            <span class="slider-valor cyan" id="val-temp">64.5 °C</span>
+                        </div>
+                        <input type="range" id="slider-temp" min="20" max="125" step="0.5" value="64.5" class="range-input temp">
+                        <div class="slider-escala">
+                            <span>20°C (Frío)</span>
+                            <span>85°C (Alerta)</span>
+                            <span>125°C (Rojo Crítico)</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 2: Vibración -->
+                    <div class="control-slider">
+                        <div class="slider-header">
+                            <label for="slider-vib">VIBRACIÓN MECÁNICA</label>
+                            <span class="slider-valor amber" id="val-vib">3.82 mm/s</span>
+                        </div>
+                        <input type="range" id="slider-vib" min="0" max="10" step="0.1" value="3.82" class="range-input vib">
+                        <div class="slider-escala">
+                            <span>0.0 (Reposo)</span>
+                            <span>5.0 (Límite)</span>
+                            <span>10.0 (Severa)</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 3: Humedad -->
+                    <div class="control-slider">
+                        <div class="slider-header">
+                            <label for="slider-hum">HUMEDAD AMBIENTAL</label>
+                            <span class="slider-valor emerald" id="val-hum">48 %</span>
+                        </div>
+                        <input type="range" id="slider-hum" min="10" max="100" step="1" value="48" class="range-input hum">
+                        <div class="slider-escala">
+                            <span>10% (Seco)</span>
+                            <span>50% (Ideal)</span>
+                            <span>100% (Húmedo)</span>
+                        </div>
+                    </div>
+
+                    <a href="index.html" class="boton-regresar">← Regresar al Panel Principal</a>
+                </div>
+            </aside>
+
+        </main>
+
+        <!-- Pie de página -->
+        <footer class="footer-scada">
+            <span>GEMELO DIGITAL 3D REALISTA &bull; MOTOR TRIFÁSICO M-01</span>
+            <span>FIRMWARE v2.2.0-3D</span>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('motor-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const sliderTemp = document.getElementById('slider-temp');
+            const sliderVib  = document.getElementById('slider-vib');
+            const sliderHum  = document.getElementById('slider-hum');
+            const btnReset   = document.getElementById('btn-reset');
+
+            const valTemp = document.getElementById('val-temp');
+            const valVib  = document.getElementById('val-vib');
+            const valHum  = document.getElementById('val-hum');
+
+            const msgDiagnostico   = document.getElementById('mensaje-diagnostico');
+            const estadoGlobalTxt  = document.getElementById('texto-estado-global');
+            const badgeGlobal       = document.getElementById('badge-estado-global');
+            const pulsoGlobal       = document.getElementById('pulso-global');
+            const visorContenedor = document.getElementById('visor-contenedor');
+            const rpmDisplay      = document.getElementById('rpm-display');
+
+            let temp = parseFloat(sliderTemp.value);
+            let vib  = parseFloat(sliderVib.value);
+            let hum  = parseFloat(sliderHum.value);
+
+            // Ángulos de cámara orbital
+            let yaw = 0.52;
+            let pitch = 0.32;
+            let isDragging = false;
+            let lastX = 0;
+            let lastY = 0;
+
+            canvas.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            window.addEventListener('pointerup', () => {
+                isDragging = false;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                yaw += dx * 0.008;
+                pitch = Math.max(-0.45, Math.min(1.05, pitch + dy * 0.007));
+            });
+
+            function actualizarUI() {
+                temp = parseFloat(sliderTemp.value);
+                vib  = parseFloat(sliderVib.value);
+                hum  = parseFloat(sliderHum.value);
+
+                valTemp.textContent = temp.toFixed(1) + ' °C';
+                valVib.textContent  = vib.toFixed(2) + ' mm/s';
+                valHum.textContent  = hum.toFixed(0) + ' %';
+
+                const rpmSim = Math.round(1480 - Math.max(0, temp - 85) * 6);
+                rpmDisplay.textContent = `${rpmSim.toLocaleString()} RPM`;
+
+                valTemp.style.color = temp >= 85 ? '#ef4444' : (temp >= 68 ? '#f59e0b' : '#00e5ff');
+                valVib.style.color  = vib >= 5.0 ? '#ef4444' : (vib >= 3.5 ? '#f59e0b' : '#10b981');
+                valHum.style.color  = hum >= 75 ? '#38bdf8' : '#10b981';
+
+                if (temp >= 85 || vib >= 5.0) {
+                    estadoGlobalTxt.textContent = 'ALERTA CRÍTICA';
+                    badgeGlobal.style.color = '#ef4444';
+                    badgeGlobal.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+                    badgeGlobal.style.backgroundColor = 'rgba(239, 68, 68, 0.14)';
+                    pulsoGlobal.style.backgroundColor = '#ef4444';
+                    pulsoGlobal.style.boxShadow = '0 0 10px #ef4444';
+                    visorContenedor.style.borderColor = 'rgba(239, 68, 68, 0.55)';
+                    msgDiagnostico.textContent = temp >= 85
+                        ? 'PELIGRO: SOBRECALENTAMIENTO DEL MOTOR (>85°C)'
+                        : 'PELIGRO: VIBRACIÓN MECÁNICA EXCESIVA (>5.0 mm/s)';
+                    msgDiagnostico.style.color = '#ef4444';
+                } else if (temp >= 68 || vib >= 3.5 || hum >= 75) {
+                    estadoGlobalTxt.textContent = 'PRECAUCIÓN';
+                    badgeGlobal.style.color = '#f59e0b';
+                    badgeGlobal.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+                    badgeGlobal.style.backgroundColor = 'rgba(245, 158, 11, 0.12)';
+                    pulsoGlobal.style.backgroundColor = '#f59e0b';
+                    pulsoGlobal.style.boxShadow = '0 0 8px #f59e0b';
+                    visorContenedor.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+                    msgDiagnostico.textContent = 'ADVERTENCIA: PARÁMETROS ELEVADOS EN MONITOREO';
+                    msgDiagnostico.style.color = '#f59e0b';
+                } else {
+                    estadoGlobalTxt.textContent = 'OPERATIVO';
+                    badgeGlobal.style.color = '#10b981';
+                    badgeGlobal.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+                    badgeGlobal.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                    pulsoGlobal.style.backgroundColor = '#10b981';
+                    pulsoGlobal.style.boxShadow = '0 0 8px #10b981';
+                    visorContenedor.style.borderColor = '#1f2937';
+                    msgDiagnostico.textContent = 'ESTADO ÓPTIMO: OPERACIÓN NOMINAL DEL MOTOR';
+                    msgDiagnostico.style.color = '#10b981';
+                }
+            }
+
+            sliderTemp.addEventListener('input', actualizarUI);
+            sliderVib.addEventListener('input', actualizarUI);
+            sliderHum.addEventListener('input', actualizarUI);
+
+            btnReset.addEventListener('click', () => {
+                sliderTemp.value = 64.5;
+                sliderVib.value = 3.82;
+                sliderHum.value = 48;
+                actualizarUI();
+            });
+
+            // Proyección 3D simple con rotación yaw/pitch
+            function proyectar(x, y, z, vibOffset) {
+                const vx = x + vibOffset.x;
+                const vy = y + vibOffset.y;
+                const vz = z + vibOffset.z;
+
+                const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+                const x1 = vx * cosY - vz * sinY;
+                const z1 = vx * sinY + vz * cosY;
+
+                const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+                const y2 = vy * cosP - z1 * sinP;
+                const z2 = vy * sinP + z1 * cosP;
+
+                const fov = 560;
+                const dist = 6.2;
+                const escala = fov / (dist - z2 * 0.45);
+
+                return {
+                    sx: canvas.width * 0.5 + x1 * escala * 0.85,
+                    sy: canvas.height * 0.56 - y2 * escala * 0.85,
+                    z: z2
+                };
+            }
+
+            function lerpColor(c1, c2, t) {
+                const k = Math.max(0, Math.min(1, t));
+                return [
+                    Math.round(c1[0] + (c2[0] - c1[0]) * k),
+                    Math.round(c1[1] + (c2[1] - c1[1]) * k),
+                    Math.round(c1[2] + (c2[2] - c1[2]) * k)
+                ];
+            }
+
+            function rgbStr(c, alpha = 1) {
+                return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})`;
+            }
+
+            function dibujarPoligono3D(pts, fill, stroke, lineWidth = 1.2) {
+                ctx.beginPath();
+                pts.forEach((p, idx) => {
+                    if (idx === 0) ctx.moveTo(p.sx, p.sy);
+                    else ctx.lineTo(p.sx, p.sy);
+                });
+                ctx.closePath();
+                if (fill) {
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                }
+                if (stroke) {
+                    ctx.strokeStyle = stroke;
+                    ctx.lineWidth = lineWidth;
+                    ctx.stroke();
+                }
+            }
+
+            function dibujarCaja3D(cx, cy, cz, w, h, d, rgbBase, glowFactor, vibOffset) {
+                const hw = w / 2, hh = h / 2, hd = d / 2;
+                const v = [
+                    [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
+                    [-hw, -hh,  hd], [hw, -hh,  hd], [hw, hh,  hd], [-hw, hh,  hd]
+                ].map(([dx, dy, dz]) => proyectar(cx + dx, cy + dy, cz + dz, vibOffset));
+
+                const caras = [
+                    { idx: [4, 5, 6, 7], shade: 1.05 },
+                    { idx: [1, 0, 3, 2], shade: 0.65 },
+                    { idx: [5, 1, 2, 6], shade: 0.92 },
+                    { idx: [0, 4, 7, 3], shade: 0.72 },
+                    { idx: [3, 7, 6, 2], shade: 1.18 },
+                    { idx: [0, 1, 5, 4], shade: 0.55 }
+                ];
+
+                caras.forEach((c) => {
+                    const avgZ = c.idx.reduce((acc, i) => acc + v[i].z, 0) / 4;
+                    c.avgZ = avgZ;
+                });
+                caras.sort((a, b) => a.avgZ - b.avgZ);
+
+                caras.forEach((c) => {
+                    const col = [
+                        Math.min(255, Math.round(rgbBase[0] * c.shade + glowFactor * 140)),
+                        Math.min(255, Math.round(rgbBase[1] * c.shade + glowFactor * 20)),
+                        Math.min(255, Math.round(rgbBase[2] * c.shade + glowFactor * 10))
+                    ];
+                    dibujarPoligono3D(c.idx.map((i) => v[i]), rgbStr(col), 'rgba(15, 23, 42, 0.55)', 1);
+                });
+            }
+
+            function dibujarCilindroX(cx, cy, cz, radio, largo, segmentos, rgbBase, glowFactor, vibOffset, rotEje = 0) {
+                const halfL = largo / 2;
+                const anillos = [];
+
+                for (let s = 0; s < segmentos; s++) {
+                    const a1 = (s / segmentos) * Math.PI * 2 + rotEje;
+                    const a2 = ((s + 1) / segmentos) * Math.PI * 2 + rotEje;
+
+                    const y1 = cy + Math.cos(a1) * radio;
+                    const z1 = cz + Math.sin(a1) * radio;
+                    const y2 = cy + Math.cos(a2) * radio;
+                    const z2 = cz + Math.sin(a2) * radio;
+
+                    const pL1 = proyectar(cx - halfL, y1, z1, vibOffset);
+                    const pL2 = proyectar(cx - halfL, y2, z2, vibOffset);
+                    const pR2 = proyectar(cx + halfL, y2, z2, vibOffset);
+                    const pR1 = proyectar(cx + halfL, y1, z1, vibOffset);
+
+                    const avgZ = (pL1.z + pL2.z + pR2.z + pR1.z) / 4;
+                    const luz = 0.55 + 0.55 * ((Math.cos(a1 + pitch * 0.7) + 1) * 0.5);
+
+                    anillos.push({
+                        pts: [pL1, pL2, pR2, pR1],
+                        avgZ,
+                        luz,
+                        a1
+                    });
+                }
+
+                anillos.sort((a, b) => a.avgZ - b.avgZ);
+
+                anillos.forEach((an) => {
+                    const col = [
+                        Math.min(255, Math.round(rgbBase[0] * an.luz + glowFactor * 165)),
+                        Math.min(255, Math.round(rgbBase[1] * an.luz + glowFactor * 25)),
+                        Math.min(255, Math.round(rgbBase[2] * an.luz + glowFactor * 12))
+                    ];
+                    dibujarPoligono3D(an.pts, rgbStr(col), 'rgba(255,255,255,0.06)', 0.7);
+                });
+            }
+
+            let anguloEje = 0;
+            const clockStart = performance.now();
+
+            function render() {
+                requestAnimationFrame(render);
+
+                const elapsed = (performance.now() - clockStart) * 0.001;
+                anguloEje += 0.24;
+
+                // Vibración física
+                const amp = vib * 0.008;
+                const freq = 38 + vib * 8;
+                const vibOffset = {
+                    x: Math.sin(elapsed * freq) * amp,
+                    y: Math.cos(elapsed * freq * 1.25) * amp,
+                    z: Math.sin(elapsed * freq * 0.85) * amp
+                };
+
+                // Factor térmico (de 45°C a 125°C)
+                const calor = Math.max(0, Math.min(1, (temp - 45) / 80));
+                const glow = Math.pow(calor, 1.45);
+
+                // Factor humedad (brillo especular simulado)
+                const humFactor = Math.max(0, Math.min(1, (hum - 10) / 90));
+
+                const cuerpoRGB = lerpColor([48, 65, 92], [210, 35, 35], calor);
+                const aletaRGB  = lerpColor([72, 95, 130], [245, 65, 45], calor);
+                const ejeRGB    = [205, 222, 245];
+
+                // Limpiar fondo
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Resplandor térmico ambiental en el canvas
+                if (glow > 0.02) {
+                    const grad = ctx.createRadialGradient(
+                        canvas.width * 0.5, canvas.height * 0.52, 20,
+                        canvas.width * 0.5, canvas.height * 0.52, 250
+                    );
+                    grad.addColorStop(0, `rgba(239, 68, 68, ${0.12 + glow * 0.32})`);
+                    grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                // Sombra elíptica base
+                const sombraCentro = proyectar(0, -1.15, 0, { x: 0, y: 0, z: 0 });
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(sombraCentro.sx, sombraCentro.sy, 175, 48, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fill();
+                ctx.restore();
+
+                // Base y patas
+                dibujarCaja3D(0, -1.08, 0, 2.35, 0.14, 1.85, [38, 50, 68], glow * 0.4, vibOffset);
+                [[-0.85, -0.78], [0.85, -0.78], [-0.85, 0.78], [0.85, 0.78]].forEach(([px, pz]) => {
+                    dibujarCaja3D(px, -0.82, pz, 0.34, 0.44, 0.24, cuerpoRGB, glow * 0.6, vibOffset);
+                });
+
+                // Cuerpo cilíndrico principal
+                dibujarCilindroX(0, 0.18, 0, 1.08, 2.25, 28, cuerpoRGB, glow, vibOffset, 0);
+
+                // Aletas de disipación alrededor del cilindro
+                const numAletas = 24;
+                for (let i = 0; i < numAletas; i++) {
+                    const ang = (i / numAletas) * Math.PI * 2;
+                    const ay = 0.18 + Math.cos(ang) * 1.12;
+                    const az = Math.sin(ang) * 1.12;
+                    const pa = proyectar(-1.05, ay, az, vibOffset);
+                    const pb = proyectar(1.05, ay, az, vibOffset);
+
+                    ctx.beginPath();
+                    ctx.moveTo(pa.sx, pa.sy);
+                    ctx.lineTo(pb.sx, pb.sy);
+                    ctx.strokeStyle = rgbStr([
+                        Math.min(255, Math.round(aletaRGB[0] + glow * 80)),
+                        Math.min(255, Math.round(aletaRGB[1] + glow * 20)),
+                        Math.min(255, Math.round(aletaRGB[2] + humFactor * 50))
+                    ], 0.9);
+                    ctx.lineWidth = 2.6;
+                    ctx.stroke();
+                }
+
+                // Tapas de rodamientos
+                dibujarCilindroX(1.22, 0.18, 0, 1.13, 0.26, 28, cuerpoRGB, glow * 0.85, vibOffset, 0);
+                dibujarCilindroX(-1.22, 0.18, 0, 1.13, 0.26, 28, cuerpoRGB, glow * 0.85, vibOffset, 0);
+                dibujarCilindroX(-1.52, 0.18, 0, 1.05, 0.42, 24, aletaRGB, glow * 0.75, vibOffset, 0);
+
+                // Caja de bornes superior
+                dibujarCaja3D(0.05, 1.46, 0, 0.78, 0.52, 0.78, cuerpoRGB, glow * 0.7, vibOffset);
+                dibujarCaja3D(0.05, 1.75, 0, 0.84, 0.08, 0.84, aletaRGB, glow * 0.65, vibOffset);
+
+                // Eje giratorio con chavetero
+                dibujarCilindroX(1.85, 0.18, 0, 0.23, 1.15, 20, ejeRGB, glow * 0.25, vibOffset, anguloEje);
+
+                // Gotas de condensación si la humedad es alta
+                if (hum > 65) {
+                    const alphaGotas = Math.min(0.85, (hum - 65) / 35);
+                    for (let g = 0; g < 14; g++) {
+                        const gx = -0.8 + ((g * 37) % 160) / 100;
+                        const ga = (g * 1.15);
+                        const gy = 0.18 + Math.cos(ga) * 1.11;
+                        const gz = Math.sin(ga) * 1.11;
+                        const pg = proyectar(gx, gy, gz, vibOffset);
+                        ctx.beginPath();
+                        ctx.arc(pg.sx, pg.sy, 2.5 + humFactor * 1.5, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(56, 189, 248, ${alphaGotas})`;
+                        ctx.fill();
+                    }
+                }
+            }
+
+            actualizarUI();
+            render();
+        })();
+    </script>
+</body>
+</html>
