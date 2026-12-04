@@ -1,0 +1,168 @@
+:root {
+    --bg-fondo: #0d1117;
+    --bg-tarjeta: #161b22;
+    --borde: #30363d;
+    --texto-principal: #e6edf3;
+    --texto-secundario: #8b949e;
+    --acento-verde: #2ea043;
+    --acento-azul: #388bfd;
+    --acento-ambar: #d29922;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-fondo);
+    color: var(--texto-principal);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 1.5rem;
+}
+
+.contenedor {
+    width: 100%;
+    max-width: 900px;
+}
+
+/* Cabecera */
+.cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--borde);
+    padding-bottom: 1.25rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.titulo-grupo h1 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.subtitulo {
+    color: var(--texto-secundario);
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    font-family: monospace;
+}
+
+.estado-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--acento-verde);
+    background-color: rgba(46, 160, 67, 0.12);
+    border: 1px solid rgba(46, 160, 67, 0.4);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+}
+
+/* Cuadrícula de tarjetas */
+.grid-sensores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.25rem;
+}
+
+.tarjeta {
+    background-color: var(--bg-tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 1.5rem;
+    transition: border-color 0.2s ease;
+}
+
+.tarjeta:hover {
+    border-color: #484f58;
+}
+
+.tarjeta-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.etiqueta {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--texto-secundario);
+    letter-spacing: 0.06em;
+}
+
+.estado-sensor {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+}
+
+.estado-sensor.normal {
+    color: var(--acento-verde);
+    background-color: rgba(46, 160, 67, 0.1);
+}
+
+.estado-sensor.alerta {
+    color: var(--acento-ambar);
+    background-color: rgba(210, 153, 34, 0.12);
+}
+
+/* Valores numéricos */
+.valor-principal {
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 1.25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.unidad {
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--texto-secundario);
+    margin-left: 0.35rem;
+}
+
+/* Barras de progreso */
+.barra-fondo {
+    width: 100%;
+    height: 6px;
+    background-color: var(--bg-fondo);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+}
+
+.barra-progreso {
+    height: 100%;
+    border-radius: 3px;
+}
+
+.barra-progreso.temp { background-color: var(--acento-azul); }
+.barra-progreso.hum  { background-color: var(--acento-verde); }
+.barra-progreso.vib  { background-color: var(--acento-ambar); }
+
+.rango {
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+}
+
+/* Pie de página */
+.pie {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--borde);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+}

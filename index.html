@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor ESP32 - Motor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="contenedor">
+        <header class="cabecera">
+            <div class="titulo-grupo">
+                <h1>ESP32 // Telemetría de Motor</h1>
+                <p class="subtitulo">Unidad: M-01 &bull; IP: 192.168.1.104</p>
+            </div>
+            <span class="estado-badge">● EN LÍNEA</span>
+        </header>
+
+        <section class="grid-sensores">
+            <!-- Tarjeta Temperatura -->
+            <article class="tarjeta">
+                <div class="tarjeta-header">
+                    <span class="etiqueta">TEMPERATURA</span>
+                    <span class="estado-sensor normal">Óptimo</span>
+                </div>
+                <div class="valor-principal">
+                    64.5<span class="unidad">°C</span>
+                </div>
+                <div class="barra-fondo">
+                    <div class="barra-progreso temp" style="width: 64.5%;"></div>
+                </div>
+                <p class="rango">Rango operativo: 20°C – 85°C</p>
+            </article>
+
+            <!-- Tarjeta Humedad -->
+            <article class="tarjeta">
+                <div class="tarjeta-header">
+                    <span class="etiqueta">HUMEDAD RELATIVA</span>
+                    <span class="estado-sensor normal">Estable</span>
+                </div>
+                <div class="valor-principal">
+                    48.0<span class="unidad">%</span>
+                </div>
+                <div class="barra-fondo">
+                    <div class="barra-progreso hum" style="width: 48%;"></div>
+                </div>
+                <p class="rango">Rango operativo: 30% – 70%</p>
+            </article>
+
+            <!-- Tarjeta Vibración -->
+            <article class="tarjeta">
+                <div class="tarjeta-header">
+                    <span class="etiqueta">VIBRACIÓN (RMS)</span>
+                    <span class="estado-sensor alerta">Precaución</span>
+                </div>
+                <div class="valor-principal">
+                    3.82<span class="unidad">mm/s</span>
+                </div>
+                <div class="barra-fondo">
+                    <div class="barra-progreso vib" style="width: 76%;"></div>
+                </div>
+                <p class="rango">Límite crítico: 5.00 mm/s</p>
+            </article>
+        </section>
+
+        <footer class="pie">
+            <span>Actualización estática (Modo simulación)</span>
+            <span>Firmware v1.0.2</span>
+        </footer>
+    </main>
+
+</body>
+</html>
