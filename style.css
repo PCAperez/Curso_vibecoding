@@ -163,6 +163,13 @@ body {
     border-top: 1px solid var(--borde);
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     font-size: 0.8rem;
     color: var(--texto-secundario);
+}
+
+.pie time {
+    font-family: monospace;
+    color: var(--texto-principal);
 }
